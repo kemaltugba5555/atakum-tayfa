@@ -13,11 +13,12 @@
 input,select,button,textarea{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:none;font-size:15px;font-family:Arial}
 textarea{resize:none; height:80px; font-size:16px;}
 button{background:#22c55e;font-weight:bold;cursor:pointer}
-.roomBtn{background:#334155;color:#fff}
+.roomBtn{background:#334155;color:#fff;margin: 4px 0;}
 .roomBtn.active{background:#22c55e;color:#000}
 .msg{background:#0f172a;padding:9px;border-radius:10px;margin:6px 0;display:flex;align-items:center;gap:8px}
 .avatar{width:36px;height:36px;border-radius:50%;background:#f59e0b;display:flex;align-items:center;justify-content:center;font-weight:bold;flex-shrink:0}
 .hidden{display:none} .small{font-size:12px;opacity:.8}
+.chat-window { margin-bottom: 20px; border-bottom: 2px solid #334155; padding-bottom: 10px;}
 </style>
 </head>
 <body>
@@ -44,16 +45,43 @@ button{background:#22c55e;font-weight:bold;cursor:pointer}
 <div id="userInfo"></div>
 <button id="verifyBtn" class="hidden" style="background:#f59e0b; margin-bottom:10px;" onclick="tekrarGonder()">📧 Doğrulama Mailini Tekrar Gönder</button>
 
-<h3>Sohbet Odaları</h3>
-<button class="roomBtn active" onclick="setRoom('atakum',this)">📍 Atakum Sohbet - Herkes</button>
-<button class="roomBtn hidden" id="kizBtn" onclick="setRoom('kizlar',this)">💖 Kızlar Özel</button>
-<button class="roomBtn hidden" id="omuBtn" onclick="setRoom('omu',this)">🎓 OMÜ'lüler Özel</button>
+<!-- SOHBET PENCERELERİ -->
+<div id="atakumChatWindow" class="chat-window">
+    <h3>📍 Atakum Sohbet</h3>
+    <div id="atakumBox" style="max-height:200px;overflow:auto"></div>
+    <textarea id="atakumInp" placeholder="Atakum sohbetine yaz..."></textarea>
+    <button onclick="sendMsg('atakum')">Gönder</button>
+</div>
+
+<div id="eventChatWindow" class="chat-window hidden">
+    <h3>🎉 Etkinlik Sohbeti</h3>
+    <div id="eventBox" style="max-height:200px;overflow:auto"></div>
+    <textarea id="eventInp" placeholder="Etkinlik sohbetine yaz..."></textarea>
+    <button onclick="sendMsg('etkinlik')">Gönder</button>
+</div>
+
+<div id="kizChatWindow" class="chat-window hidden">
+    <h3>💖 Kızlar Özel Sohbet</h3>
+    <div id="kizBox" style="max-height:200px;overflow:auto"></div>
+    <textarea id="kizInp" placeholder="Kızlar sohbetine yaz..."></textarea>
+    <button onclick="sendMsg('kizlar')">Gönder</button>
+</div>
+
+<div id="omuChatWindow" class="chat-window hidden">
+    <h3>🎓 OMÜ'lüler Özel Sohbet</h3>
+    <div id="omuBox" style="max-height:200px;overflow:auto"></div>
+    <textarea id="omuInp" placeholder="OMÜ sohbetine yaz..."></textarea>
+    <button onclick="sendMsg('omu')">Gönder</button>
+</div>
+
+<!-- ODA SEÇİM BUTONLARI -->
+<h3 style="margin-top:18px">Sohbet Odaları</h3>
+<button class="roomBtn active" onclick="setRoom('atakum',this)">📍 Atakum Sohbet</button>
 <button class="roomBtn hidden" id="eventBtn" onclick="setRoom('etkinlik',this)">🎉 Etkinlik Sohbeti</button>
+<button class="roomBtn hidden" id="kizBtn" onclick="setRoom('kizlar',this)">💖 Kız Sohbet</button>
+<button class="roomBtn hidden" id="omuBtn" onclick="setRoom('omu',this)">🎓 OMÜ Sohbet</button>
 
-<div id="chatBox" style="max-height:350px;overflow:auto"></div>
-<textarea id="msgInp" placeholder="Mesajını buraya yaz..."></textarea>
-<button onclick="sendMsg()">Gönder</button>
-
+<!-- ETKİNLİKLER -->
 <h3 style="margin-top:18px">Etkinlikler <span id="eventLock"></span></h3>
 <div id="eventsBox"></div>
 
@@ -83,11 +111,15 @@ const auth = getAuth(app); const db = getFirestore(app);
 
 const esc = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-let me=null, myProfile=null, currentRoom='atakum', myLocationOk=false, currentEventId=null, unsubChat=null, lastMsgTime=Date.now();
+let me=null, myProfile=null, myLocationOk=false, currentEventId=null;
 const ATAKUM_LAT=41.336, ATAKUM_LON=36.329;
+
+// Unsubscribe fonksiyonları (hafıza sızıntısını önlemek için)
+let unsubAtakum=null, unsubKiz=null, unsubOmu=null, unsubEtkinlik=null;
+
 function distance(a,b,c,d){const R=6371;const e=(c-a)*Math.PI/180;const f=(d-b)*Math.PI/180;const g=Math.sin(e/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(f/2)**2;return R*2*Math.atan2(Math.sqrt(g),Math.sqrt(1-g));}
 
-// Konum kontrolü
+// Konum Kontrolü
 navigator.geolocation?.getCurrentPosition(p=>{
   const d=distance(p.coords.latitude,p.coords.longitude,ATAKUM_LAT,ATAKUM_LON);
   if(d<=15){myLocationOk=true;document.getElementById('locStatus').innerText=`📍 Atakum'a ${d.toFixed(1)} km - Etkinlikler açık`;}
@@ -97,6 +129,7 @@ navigator.geolocation?.getCurrentPosition(p=>{
 
 document.getElementById('omuInp').onchange=e=>{document.getElementById('omuMailInp').classList.toggle('hidden',e.target.value!=='evet');};
 
+// HIZLI GİRİŞ
 window.register=async()=>{
   const name=document.getElementById('nameInp').value.trim();
   const gender=document.getElementById('genderInp').value;
@@ -113,7 +146,6 @@ window.register=async()=>{
     try{
       cred=await createUserWithEmailAndPassword(auth,email,pass);
       await sendEmailVerification(cred.user);
-      alert("Kayıt başarılı! Mailine doğrulama linki gönderdik. (Spam klasörüne de bak!)");
     }
     catch(err){ 
       if(err.code==='auth/email-already-in-use'){
@@ -140,10 +172,14 @@ window.tekrarGonder = async () => {
 
 onAuthStateChanged(auth,async u=>{
   if(!u) return; me=u;
-  const s=await getDoc(doc(db,'users',u.uid)); myProfile=s.data()||{};
   
+  // Ekranı hemen aç (Yavaşlık sorununu çözen kısım)
   document.getElementById('authCard').classList.add('hidden');
   document.getElementById('mainCard').classList.remove('hidden');
+  document.getElementById('userInfo').innerHTML = `Yükleniyor...`;
+
+  // Profili arka planda çek
+  const s=await getDoc(doc(db,'users',u.uid)); myProfile=s.data()||{};
   
   let omuDurum = myProfile.omu ? (u.emailVerified ? '🎓 OMÜ (Onaylı)' : '⚠️ Mailini Onayla') : '';
   document.getElementById('userInfo').innerHTML=`Hoş geldin <b>${esc(myProfile.name)}</b> ${myProfile.gender==='kiz'?'💖':'💙'} ${omuDurum}`;
@@ -158,84 +194,113 @@ onAuthStateChanged(auth,async u=>{
       document.getElementById('omuBtn').innerText = '🎓 OMÜ (Onay Bekliyor)';
   }
   
-  listenChat(); loadEvents();
+  // Dinleyicileri başlat
+  listenAtakum();
+  if(myProfile.gender==='kiz') listenKiz();
+  if(myProfile.omu) listenOmu();
+  loadEvents();
 });
 
+// ODA DEĞİŞTİRME (Sadece görünürlüğü değiştirir, sayfa yenilenmez)
 window.setRoom=(room,btn)=>{
-  if(room==='kizlar'&&myProfile.gender!=='kiz') return alert('Bu oda sadece kızlara');
-  if(room==='omu'&&!myProfile.omu) return alert('Bu oda sadece OMÜ mailini doğrulayanlara');
+  if(room==='kizlar' && myProfile.gender!=='kiz') return alert('Bu oda sadece kızlara');
+  if(room==='omu' && !myProfile.omu) return alert('Bu oda sadece OMÜ mailini doğrulayanlara');
   if(room==='omu' && !me.emailVerified) return alert('OMÜ odasına girmek için önce mailini onayla!');
   
-  currentRoom=room; document.querySelectorAll('.roomBtn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); listenChat();
+  // Tüm pencereleri gizle
+  document.getElementById('atakumChatWindow').classList.add('hidden');
+  document.getElementById('eventChatWindow').classList.add('hidden');
+  document.getElementById('kizChatWindow').classList.add('hidden');
+  document.getElementById('omuChatWindow').classList.add('hidden');
+
+  // İstenen pencereyi aç
+  if(room==='atakum') document.getElementById('atakumChatWindow').classList.remove('hidden');
+  if(room==='etkinlik') document.getElementById('eventChatWindow').classList.remove('hidden');
+  if(room==='kizlar') document.getElementById('kizChatWindow').classList.remove('hidden');
+  if(room==='omu') document.getElementById('omuChatWindow').classList.remove('hidden');
+
+  // Buton renklerini ayarla
+  document.querySelectorAll('.roomBtn').forEach(b=>b.classList.remove('active')); 
+  if(btn) btn.classList.add('active'); 
 };
 
-function listenChat(){
-  if(unsubChat) unsubChat();
-  const col = currentRoom==='etkinlik'&&currentEventId
-    ? collection(db,'events',currentEventId,'chat')
-    : collection(db,'rooms',currentRoom,'messages');
-    
-  unsubChat = onSnapshot(query(col,orderBy('time','asc')),(s)=>{
-    let html = '';
-    s.docs.forEach(d=>{
-      const m=d.data(); const letter=(m.name||'?')[0].toUpperCase();
-      const av=m.photo?`<img src="${esc(m.photo)}" style="width:36px;height:36px;border-radius:50%;object-fit:cover">`:`<span class="avatar">${esc(letter)}</span>`;
-      html += `<div class="msg">${av}<span><b>${esc(m.name)}</b><br>${esc(m.text)}</span></div>`;
-      
-      // YENİ MESAJ BİLDİRİMİ (Kendi mesajın değilse ve son 3 saniyede geldiyse)
-      if(m.time > lastMsgTime && m.name !== myProfile.name) {
-          // Titreşim
-          if(navigator.vibrate) navigator.vibrate([200, 100, 200]);
-          // Ses (Tarayıcıların izin verdiği basit bir bip sesi)
-          try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.type = 'sine'; osc.frequency.value = 800;
-            gain.gain.setValueAtTime(0.1, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
-            osc.start(); osc.stop(ctx.currentTime + 0.1);
-          } catch(e){}
-      }
-    });
-    document.getElementById('chatBox').innerHTML = html;
-    lastMsgTime = Date.now(); // Zamanı güncelle
+// --- SOHBET DİNLEYİCİLERİ ---
+function listenAtakum(){
+  if(unsubAtakum) unsubAtakum();
+  unsubAtakum = onSnapshot(query(collection(db,'rooms','atakum','messages'), orderBy('time','asc')),(s)=>{
+    renderChat('atakumBox', s, 'atakumInp');
   });
 }
 
-window.sendMsg=async()=>{
-  const inp = document.getElementById('msgInp');
+function listenKiz(){
+  if(unsubKiz) unsubKiz();
+  unsubKiz = onSnapshot(query(collection(db,'rooms','kizlar','messages'), orderBy('time','asc')),(s)=>{
+    renderChat('kizBox', s, 'kizInp');
+  });
+}
+
+function listenOmu(){
+  if(unsubOmu) unsubOmu();
+  unsubOmu = onSnapshot(query(collection(db,'rooms','omu','messages'), orderBy('time','asc')),(s)=>{
+    renderChat('omuBox', s, 'omuInp');
+  });
+}
+
+function listenEtkinlik(id){
+  if(unsubEtkinlik) unsubEtkinlik();
+  unsubEtkinlik = onSnapshot(query(collection(db,'events',id,'chat'), orderBy('time','asc')),(s)=>{
+    renderChat('eventBox', s, 'eventInp');
+  });
+}
+
+// Mesajları Ekrana Basma Fonksiyonu
+function renderChat(boxId, snapshot, inputId){
+  let html = '';
+  snapshot.docs.forEach(d=>{
+    const m=d.data(); const letter=(m.name||'?')[0].toUpperCase();
+    const av=m.photo?`<img src="${esc(m.photo)}" style="width:36px;height:36px;border-radius:50%;object-fit:cover">`:`<span class="avatar">${esc(letter)}</span>`;
+    html += `<div class="msg">${av}<span><b>${esc(m.name)}</b><br>${esc(m.text)}</span></div>`;
+  });
+  document.getElementById(boxId).innerHTML = html;
+  // En alta kaydır
+  setTimeout(() => { document.getElementById(boxId).scrollTop = document.getElementById(boxId).scrollHeight; }, 100);
+}
+
+// MESAJ GÖNDERME
+window.sendMsg=async(room)=>{
+  const inp = document.getElementById(room === 'atakum' ? 'atakumInp' : room === 'kizlar' ? 'kizInp' : room === 'omu' ? 'omuInp' : 'eventInp');
   const text = inp.value.trim(); 
   if(!text) return;
   
   inp.value = ''; // Kutu hemen boşalır
   
-  const col = currentRoom==='etkinlik'&&currentEventId
-    ? collection(db,'events',currentEventId,'chat')
-    : collection(db,'rooms',currentRoom,'messages');
+  let col;
+  if(room==='etkinlik' && currentEventId) col = collection(db,'events',currentEventId,'chat');
+  else col = collection(db,'rooms',room,'messages');
   
   try {
     await addDoc(col,{name:myProfile.name,photo:myProfile.photo||'',text,time:Date.now()});
-    lastMsgTime = Date.now(); // Kendi mesajın için bildirim çalmasın diye zamanı güncelle
   } catch(e) {
     alert("Mesaj gönderilemedi: " + e.message);
     inp.value = text; 
   }
 };
 
-// Enter tuşuyla mesaj gönderme
-document.getElementById('msgInp').addEventListener('keypress', function (e) {
-    if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        sendMsg();
-    }
+// Enter ile gönderme
+['atakumInp','kizInp','omuInp','eventInp'].forEach(id => {
+    document.getElementById(id).addEventListener('keypress', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            const room = id.replace('Inp', '');
+            sendMsg(room === 'event' ? 'etkinlik' : room);
+        }
+    });
 });
 
+// ETKİNLİK OLUŞTURMA
 window.createEvent=async()=>{
-  // Konum kontrolünü biraz daha belirgin yaptık, sessiz kalmayacak
   if(!myLocationOk) {
-      alert('Etkinlik oluşturmak için Atakum’a 15 km içinde olmalısın. Konumunu açıp izin verdiğinden emin ol.');
+      alert('Etkinlik oluşturmak için Atakum’a 15 km içinde olmalısın. Konumunu açtığından emin ol.');
       return;
   }
   
@@ -247,12 +312,13 @@ window.createEvent=async()=>{
   if(!title || !address || !date || !time) return alert('Lütfen etkinlik adı, adres, tarih ve saati eksiksiz doldur kanka');
   
   try {
-    await addDoc(collection(db,'events'),{
+    const docRef = await addDoc(collection(db,'events'),{
         title, address, date, time,
         creator:myProfile.name, joined:[me.uid], time:Date.now()
     });
     alert("Etkinlik başarıyla oluşturuldu!");
     
+    // Formu temizle
     document.getElementById('eventTitle').value = '';
     document.getElementById('eventAddress').value = '';
     document.getElementById('eventDate').value = '';
@@ -280,8 +346,10 @@ function loadEvents(){
 
 window.joinEvent=async(id)=>{
   await updateDoc(doc(db,'events',id),{joined:arrayUnion(me.uid)});
-  currentEventId=id; document.getElementById('eventBtn').classList.remove('hidden');
-  setRoom('etkinlik',document.getElementById('eventBtn'));
+  currentEventId=id; 
+  document.getElementById('eventBtn').classList.remove('hidden');
+  listenEtkinlik(id); // O etkinliğin sohbetini dinle
+  setRoom('etkinlik', document.getElementById('eventBtn'));
 };
 </script>
 </body>
