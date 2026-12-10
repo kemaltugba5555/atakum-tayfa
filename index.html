@@ -11,7 +11,7 @@
 .header p{margin:4px 0;text-shadow:0 1px 6px #000}
 .card{background:#1e293b;margin:12px;padding:14px;border-radius:14px}
 input,select,button{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:none;font-size:15px}
-button{background:#22c55e;font-weight:bold}
+button{background:#22c55e;font-weight:bold;cursor:pointer}
 .roomBtn{background:#334155;color:#fff}
 .roomBtn.active{background:#22c55e;color:#000}
 .msg{background:#0f172a;padding:9px;border-radius:10px;margin:6px 0;display:flex;align-items:center;gap:8px}
@@ -37,25 +37,31 @@ button{background:#22c55e;font-weight:bold}
 <input id="passInp" type="password" placeholder="Şifren">
 <input id="photoInp" placeholder="Fotoğraf linkin (mecburi değil)">
 <button onclick="register()">Kayıt Ol / Giriş Yap</button>
-<p class="small">Fotoğraf istemezsen boş bırak, harfli avatar çıkar. OMÜ odası için mailin @stu.omu.edu.tr ile bitmeli.</p>
 </div>
 
 <div class="card hidden" id="mainCard">
 <div id="userInfo"></div>
 <button id="verifyBtn" class="hidden" style="background:#f59e0b; margin-bottom:10px;" onclick="tekrarGonder()">📧 Doğrulama Mailini Tekrar Gönder</button>
+
 <h3>Sohbet Odaları</h3>
 <button class="roomBtn active" onclick="setRoom('atakum',this)">📍 Atakum Sohbet - Herkes</button>
 <button class="roomBtn hidden" id="kizBtn" onclick="setRoom('kizlar',this)">💖 Kızlar Özel</button>
 <button class="roomBtn hidden" id="omuBtn" onclick="setRoom('omu',this)">🎓 OMÜ'lüler Özel</button>
 <button class="roomBtn hidden" id="eventBtn" onclick="setRoom('etkinlik',this)">🎉 Etkinlik Sohbeti</button>
+
 <div id="chatBox" style="max-height:300px;overflow:auto"></div>
 <input id="msgInp" placeholder="Mesaj yaz...">
 <button onclick="sendMsg()">Gönder</button>
+
 <h3 style="margin-top:18px">Etkinlikler <span id="eventLock"></span></h3>
 <div id="eventsBox"></div>
-<input id="eventTitle" placeholder="Etkinlik adı örn: Pazar İncesu">
+
+<h3 style="margin-top:18px">Yeni Etkinlik Oluştur</h3>
+<input id="eventTitle" placeholder="Etkinlik adı (örn: Pazar İncesu Yürüyüşü)">
+<input id="eventAddress" placeholder="Adres / Buluşma Yeri (örn: İncesu Parkı)">
 <input id="eventDate" type="date">
-<button onclick="createEvent()">Etkinlik Oluştur</button>
+<input id="eventTime" type="time">
+<button onclick="createEvent()" style="background:#3b82f6">Etkinlik Oluştur</button>
 </div>
 
 <script type="module">
@@ -80,6 +86,7 @@ let me=null, myProfile=null, currentRoom='atakum', myLocationOk=false, currentEv
 const ATAKUM_LAT=41.336, ATAKUM_LON=36.329;
 function distance(a,b,c,d){const R=6371;const e=(c-a)*Math.PI/180;const f=(d-b)*Math.PI/180;const g=Math.sin(e/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(f/2)**2;return R*2*Math.atan2(Math.sqrt(g),Math.sqrt(1-g));}
 
+// Konum kontrolü
 navigator.geolocation?.getCurrentPosition(p=>{
   const d=distance(p.coords.latitude,p.coords.longitude,ATAKUM_LAT,ATAKUM_LON);
   if(d<=15){myLocationOk=true;document.getElementById('locStatus').innerText=`📍 Atakum'a ${d.toFixed(1)} km - Etkinlikler açık`;}
@@ -136,7 +143,6 @@ onAuthStateChanged(auth,async u=>{
   if(!u) return; me=u;
   const s=await getDoc(doc(db,'users',u.uid)); myProfile=s.data()||{};
   
-  // BURASI DEĞİŞTİ: Mail doğrulanmasa bile direkt içeri alıyoruz!
   document.getElementById('authCard').classList.add('hidden');
   document.getElementById('mainCard').classList.remove('hidden');
   
@@ -162,7 +168,7 @@ onAuthStateChanged(auth,async u=>{
 window.setRoom=(room,btn)=>{
   if(room==='kizlar'&&myProfile.gender!=='kiz') return alert('Bu oda sadece kızlara');
   if(room==='omu'&&!myProfile.omu) return alert('Bu oda sadece OMÜ mailini doğrulayanlara');
-  if(room==='omu' && !me.emailVerified) return alert('OMÜ odasına girmek için önce mailine gelen doğrulama linkine tıklamalısın! (Sağ üstteki Tekrar Gönder butonunu kullanabilirsin)');
+  if(room==='omu' && !me.emailVerified) return alert('OMÜ odasına girmek için önce mailine gelen doğrulama linkine tıklamalısın!');
   
   currentRoom=room; document.querySelectorAll('.roomBtn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); listenChat();
 };
@@ -181,20 +187,57 @@ function listenChat(){
   });
 }
 
+// 1. MESAJ GÖNDERME DÜZELTİLDİ (Kutu hemen siliniyor)
 window.sendMsg=async()=>{
-  const text=document.getElementById('msgInp').value.trim(); if(!text) return;
+  const inp = document.getElementById('msgInp');
+  const text = inp.value.trim(); 
+  if(!text) return;
+  
+  inp.value = ''; // Mesaj kutusunu hemen temizle
+  
   const col = currentRoom==='etkinlik'&&currentEventId
     ? collection(db,'events',currentEventId,'chat')
     : collection(db,'rooms',currentRoom,'messages');
-  await addDoc(col,{name:myProfile.name,photo:myProfile.photo||'',text,time:Date.now()});
-  document.getElementById('msgInp').value='';
+  
+  try {
+    await addDoc(col,{name:myProfile.name,photo:myProfile.photo||'',text,time:Date.now()});
+  } catch(e) {
+    alert("Mesaj gönderilemedi: " + e.message);
+    inp.value = text; // Hata olursa mesajı geri koy
+  }
 };
 
+// 2. ETKİNLİK OLUŞTURMA DÜZELTİLDİ (Adres ve Saat eklendi)
 window.createEvent=async()=>{
-  if(!myLocationOk) return alert('Etkinlik için Atakum’a 15 km içinde olman lazım');
-  const title=document.getElementById('eventTitle').value.trim(); const date=document.getElementById('eventDate').value;
-  if(!title) return alert('Etkinlik adı yaz');
-  await addDoc(collection(db,'events'),{title,date,creator:myProfile.name,joined:[me.uid],time:Date.now()});
+  if(!myLocationOk) return alert('Etkinlik oluşturmak için Atakum’a 15 km içinde olman lazım kanka');
+  
+  const title=document.getElementById('eventTitle').value.trim(); 
+  const address=document.getElementById('eventAddress').value.trim();
+  const date=document.getElementById('eventDate').value;
+  const time=document.getElementById('eventTime').value;
+  
+  if(!title || !address || !date || !time) return alert('Lütfen etkinlik adı, adres, tarih ve saati eksiksiz doldur kanka');
+  
+  try {
+    await addDoc(collection(db,'events'),{
+        title, 
+        address,
+        date,
+        time,
+        creator:myProfile.name,
+        joined:[me.uid],
+        time:Date.now()
+    });
+    alert("Etkinlik başarıyla oluşturuldu!");
+    
+    // Formu temizle
+    document.getElementById('eventTitle').value = '';
+    document.getElementById('eventAddress').value = '';
+    document.getElementById('eventDate').value = '';
+    document.getElementById('eventTime').value = '';
+  } catch(e) {
+    alert("Hata: " + e.message);
+  }
 };
 
 function loadEvents(){
@@ -202,7 +245,13 @@ function loadEvents(){
     if(!myLocationOk){document.getElementById('eventsBox').innerHTML='<p class="small">Etkinlikler 15 km kuralı yüzünden gizli.</p>';return;}
     document.getElementById('eventsBox').innerHTML=s.docs.map(d=>{
       const e=d.data(); const joined=e.joined?.includes(me?.uid);
-      return `<div class="msg"><span><b>${esc(e.title)}</b> - ${esc(e.date)}<br>Katılan: ${e.joined?.length||0} kişi<br><button onclick="joinEvent('${d.id}')">${joined?'Sohbete Gir':'Katıl + Sohbete Gir'}</button></span></div>`;
+      return `<div class="msg"><span>
+        <b>${esc(e.title)}</b><br>
+        📍 ${esc(e.address)}<br>
+        📅 ${esc(e.date)} - ⏰ ${esc(e.time)}<br>
+        Katılan: ${e.joined?.length||0} kişi<br>
+        <button onclick="joinEvent('${d.id}')">${joined?'Sohbete Gir':'Katıl + Sohbete Gir'}</button>
+      </span></div>`;
     }).join('');
   });
 }
