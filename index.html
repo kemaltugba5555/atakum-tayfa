@@ -59,7 +59,7 @@ button{background:#22c55e;font-weight:bold}
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,sendEmailVerification} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,collection,addDoc,query,orderBy,onSnapshot,doc,setDoc,getDoc,updateDoc,arrayUnion} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -73,7 +73,6 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app); const db = getFirestore(app);
 
-// XSS koruması
 const esc = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 let me=null, myProfile=null, currentRoom='atakum', myLocationOk=false, currentEventId=null, unsubChat=null;
@@ -99,11 +98,30 @@ window.register=async()=>{
   const photo=document.getElementById('photoInp').value.trim();
   if(!name||!gender||!email||!pass) return alert('Ad, Kız/Erkek, mail ve şifre lazım kanka');
   if(omu==='evet'&&!omuMail.endsWith('@stu.omu.edu.tr')) return alert('OMÜ için mail @stu.omu.edu.tr ile bitmeli');
+  
   try{
     let cred;
-    try{cred=await createUserWithEmailAndPassword(auth,email,pass);}
-    catch(err){ if(err.code==='auth/email-already-in-use'){cred=await signInWithEmailAndPassword(auth,email,pass);} else {throw err;} }
-    await setDoc(doc(db,'users',cred.user.uid),{name,gender,omu:omu==='evet',omuMail:omu==='evet'?omuMail:'',photo:photo||'',omVerified:omu==='evet'},{merge:true});
+    try{
+      cred=await createUserWithEmailAndPassword(auth,email,pass);
+      await sendEmailVerification(cred.user);
+      alert("Kayıt başarılı! Lütfen mailine gelen doğrulama linkine tıkla. (Spam/Gereksiz klasörüne de bak!)");
+    }
+    catch(err){ 
+      if(err.code==='auth/email-already-in-use'){
+        cred=await signInWithEmailAndPassword(auth,email,pass);
+        if(!cred.user.emailVerified){
+            alert("Giriş yaptın ama mailin henüz doğrulanmamış. Lütfen mailine gelen linke tıkla.");
+        }
+      } else {throw err;} 
+    }
+    
+    await setDoc(doc(db,'users',cred.user.uid),{
+        name, gender, omu:omu==='evet', 
+        omuMail:omu==='evet'?omuMail:'', 
+        photo:photo||'', 
+        omVerified: (omu==='evet' && cred.user.emailVerified)
+    },{merge:true});
+    
   }catch(e){alert(e.message);}
 };
 
@@ -112,15 +130,25 @@ onAuthStateChanged(auth,async u=>{
   const s=await getDoc(doc(db,'users',u.uid)); myProfile=s.data()||{};
   document.getElementById('authCard').classList.add('hidden');
   document.getElementById('mainCard').classList.remove('hidden');
-  document.getElementById('userInfo').innerHTML=`Hoş geldin <b>${esc(myProfile.name)}</b> ${myProfile.gender==='kiz'?'💖':'💙'} ${myProfile.omu?'🎓 OMÜ':''}`;
+  
+  let omuDurum = myProfile.omu ? (u.emailVerified ? '🎓 OMÜ (Onaylı)' : '⚠️ Mailini Onayla') : '';
+  document.getElementById('userInfo').innerHTML=`Hoş geldin <b>${esc(myProfile.name)}</b> ${myProfile.gender==='kiz'?'💖':'💙'} ${omuDurum}`;
+  
   if(myProfile.gender==='kiz') document.getElementById('kizBtn').classList.remove('hidden');
-  if(myProfile.omu) document.getElementById('omuBtn').classList.remove('hidden');
+  if(myProfile.omu && u.emailVerified) document.getElementById('omuBtn').classList.remove('hidden');
+  else if(myProfile.omu && !u.emailVerified){
+      document.getElementById('omuBtn').classList.remove('hidden');
+      document.getElementById('omuBtn').innerText = '🎓 OMÜ (Onay Bekliyor)';
+  }
+  
   listenChat(); loadEvents();
 });
 
 window.setRoom=(room,btn)=>{
   if(room==='kizlar'&&myProfile.gender!=='kiz') return alert('Bu oda sadece kızlara');
   if(room==='omu'&&!myProfile.omu) return alert('Bu oda sadece OMÜ mailini doğrulayanlara');
+  if(room==='omu' && !me.emailVerified) return alert('OMÜ odasına girmek için önce mailine gelen doğrulama linkine tıklamalısın!');
+  
   currentRoom=room; document.querySelectorAll('.roomBtn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); listenChat();
 };
 
