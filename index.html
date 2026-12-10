@@ -42,7 +42,12 @@ button{background:#22c55e;font-weight:bold;cursor:pointer}
 </div>
 
 <div class="card hidden" id="mainCard">
-<div id="userInfo">Sohbet başlatılıyor...</div>
+<!-- ÇIKIŞ BUTONU EKLENDİ -->
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+    <div id="userInfo" style="flex:1;">Sohbet başlatılıyor...</div>
+    <button onclick="cikisYap()" style="width:auto; padding:8px 12px; background:#ef4444; font-size:12px; margin-left:10px;">Çıkış Yap</button>
+</div>
+
 <button id="verifyBtn" class="hidden" style="background:#f59e0b; margin-bottom:10px;" onclick="tekrarGonder()">📧 Doğrulama Mailini Tekrar Gönder</button>
 
 <div id="atakumChatWindow" class="chat-window">
@@ -115,7 +120,6 @@ let unsubAtakum=null, unsubKiz=null, unsubOmu=null, unsubEtkinlik=null;
 
 function distance(a,b,c,d){const R=6371;const e=(c-a)*Math.PI/180;const f=(d-b)*Math.PI/180;const g=Math.sin(e/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(f/2)**2;return R*2*Math.atan2(Math.sqrt(g),Math.sqrt(1-g));}
 
-// Konum Kontrolü
 navigator.geolocation?.getCurrentPosition(p=>{
   const d=distance(p.coords.latitude,p.coords.longitude,ATAKUM_LAT,ATAKUM_LON);
   if(d<=15){myLocationOk=true;document.getElementById('locStatus').innerText=`📍 Atakum'a ${d.toFixed(1)} km - Etkinlikler açık`;}
@@ -136,7 +140,6 @@ window.register=async()=>{
   if(!name||!gender||!email||!pass) return alert('Ad, Kız/Erkek, mail ve şifre lazım kanka');
   if(omu==='evet'&&!omuMail.endsWith('@stu.omu.edu.tr')) return alert('OMÜ için mail @stu.omu.edu.tr ile bitmeli');
   
-  // HIZLI AÇILIŞ İÇİN TARAYICIYA KAYDET
   localStorage.setItem('hizli_isim', name);
   localStorage.setItem('hizli_cinsiyet', gender);
   localStorage.setItem('hizli_omu', omu);
@@ -170,28 +173,36 @@ window.tekrarGonder = async () => {
     } catch(e) { alert("Hata: " + e.message); }
 };
 
+// ÇIKIŞ YAP FONKSİYONU
+window.cikisYap = async () => {
+    try {
+        await auth.signOut();
+        localStorage.clear(); // Tarayıcı hafızasını temizle
+        window.location.reload(); // Sayfayı yenile
+    } catch(e) {
+        alert("Çıkış yapılamadı: " + e.message);
+    }
+};
+
 onAuthStateChanged(auth,async u=>{
   if(!u) return; me=u;
   
   document.getElementById('authCard').classList.add('hidden');
   document.getElementById('mainCard').classList.remove('hidden');
   
-  // 1. ANINDA HAFIZADAN GÖSTER (Bekleme sıfır!)
   let hizliIsim = localStorage.getItem('hizli_isim');
   if(hizliIsim){
       document.getElementById('userInfo').innerHTML = `Hoş geldin <b>${esc(hizliIsim)}</b> (Profil güncelleniyor...)`;
   } else {
-      document.getElementById('userInfo').innerHTML = `Hoş geldin! (Profil güncelleniyor...)`;
+      document.getElementById('userInfo').innerHTML = `Sohbet başlatılıyor...`;
   }
 
-  // 2. ARKA PLANDA VERİTABANINDAN ÇEK
   const s=await getDoc(doc(db,'users',u.uid)); 
   myProfile=s.data()||{};
   isProfileReady = true;
 
   if(!myProfile.name) myProfile.name = "İsimsiz"; 
 
-  // 3. HAFIZADAN GELEN BİLGİLERLE GÜNCELLE
   let omuDurum = myProfile.omu ? (u.emailVerified ? '🎓 OMÜ (Onaylı)' : '⚠️ Mailini Onayla') : '';
   document.getElementById('userInfo').innerHTML=`Hoş geldin <b>${esc(myProfile.name)}</b> ${myProfile.gender==='kiz'?'💖':'💙'} ${omuDurum}`;
   
