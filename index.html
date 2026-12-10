@@ -3,237 +3,172 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Atakum Tayfa 🚢 - Temiz Hal</title>
+<title>ATAKUM TAYFA</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,Arial}
-body{background:linear-gradient(180deg,#0ea5e9,#e0f2fe);min-height:100vh;padding:12px;padding-bottom:90px}
-.top{background:#fff;border-radius:18px;padding:14px;display:flex;justify-content:space-between;align-items:center}
-.logo{font-weight:900;font-size:20px}
-.logo small{display:block;font-size:11px;color:#666;font-weight:400}
-.btn{padding:9px 14px;border:none;border-radius:20px;font-weight:800;cursor:pointer}
-.mavi{background:#0ea5e9;color:#fff} .yesil{background:#22c55e;color:#fff}
-.beyaz{background:#fff;border:2px solid #0ea5e9;color:#0ea5e9} .gri{background:#f1f5f9}
-.card{background:#fff;border-radius:18px;padding:14px;margin-top:12px}
-.hava{background:linear-gradient(90deg,#0284c7,#38bdf8);color:#fff;border-radius:18px;padding:14px;margin-top:12px}
-.etkinlik{border:2px solid #e2e8f0;border-radius:16px;padding:12px;margin-top:10px;position:relative;overflow:hidden}
-.blur{filter:blur(7px);pointer-events:none}
-.cover{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;background:rgba(255,255,255,.65);z-index:5}
-input,select{width:100%;padding:11px;border:1px solid #ddd;border-radius:12px;margin:6px 0}
-.katil{width:100%;padding:11px;border:none;border-radius:12px;background:#0ea5e9;color:#fff;font-weight:800;cursor:pointer;margin-top:8px}
-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:10px;border-top:1px solid #ddd;z-index:50}
-nav button{border:none;background:none;font-size:12px;font-weight:800;cursor:pointer}
-.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);align-items:center;justify-content:center;z-index:99}
-.modal.open{display:flex}
-.box{background:#fff;width:92%;max-width:400px;padding:18px;border-radius:18px}
-.badge{background:#ef4444;color:#fff;font-size:11px;padding:2px 7px;border-radius:20px}
-.chip{display:inline-block;background:#e0f2fe;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:700;margin:3px}
-.kisi{background:#f8fafc;border-radius:12px;padding:10px;display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+*{box-sizing:border-box} body{margin:0;font-family:Arial;background:#0f172a;color:#fff}
+.header{height:280px;background:url('https://turkcevesosyalbilimler-egitim.omu.edu.tr/user/sites/turkcevesosyalbilimler-egitim.omu.edu.tr/pages/galeri/resimler/08.Samsun/27908207_1650378398358618_8390427113266899530_o.jpg') center/cover;display:flex;flex-direction:column;justify-content:end;padding:18px}
+.header h1{margin:0;font-size:36px;text-shadow:0 2px 10px #000}
+.header p{margin:4px 0;text-shadow:0 1px 6px #000}
+.card{background:#1e293b;margin:12px;padding:14px;border-radius:14px}
+input,select,button{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:none;font-size:15px}
+button{background:#22c55e;font-weight:bold}
+.roomBtn{background:#334155;color:#fff}
+.roomBtn.active{background:#22c55e;color:#000}
+.msg{background:#0f172a;padding:9px;border-radius:10px;margin:6px 0;display:flex;align-items:center;gap:8px}
+.avatar{width:36px;height:36px;border-radius:50%;background:#f59e0b;display:flex;align-items:center;justify-content:center;font-weight:bold;flex-shrink:0}
+.hidden{display:none} .small{font-size:12px;opacity:.8}
 </style>
 </head>
 <body>
 
-<div class="top">
-<div class="logo">🚢 ATAKUM TAYFA<small>Atakum, Samsun • 15 km</small></div>
-<div id="topBtns" style="display:flex;gap:6px">
-<button class="btn beyaz" onclick="acModal('giris')">Giriş Yap</button>
-<button class="btn mavi" onclick="acModal('kayit')">Kayıt Ol</button>
-</div>
-<div id="userChip" style="display:none;gap:8px;align-items:center;font-weight:800">
-<span id="userName"></span> ⭐ <span id="userPuan">50</span> 🔔<span class="badge" id="bildirim">0</span>
-<button class="btn gri" onclick="cikis()">Çıkış</button>
-</div>
+<div class="header">
+<h1>ATAKUM TAYFA 🌙</h1>
+<p>Atakum gecesi • 15 km içindeki tayfa burada</p>
+<p id="locStatus" class="small">Konum kontrol ediliyor...</p>
 </div>
 
-<div class="hava"><b>🌤️ Atakum Hava Durumu</b> <span id="hava">Yükleniyor...</span><div style="font-size:13px;opacity:.9">Tayfada <span id="kisiSayi">...</span> kişi • İncesu - Atakum Sahil</div></div>
-
-<div class="card">
-<h2>📅 Etkinlikler</h2>
-<div id="etkinlikAlani"></div>
-<div style="margin-top:12px"><b>Hazır Şablonlar:</b><br>
-<button class="chip" onclick="sablon('Sahilde Kahve','İncesu Sahil')">☕ Sahilde Kahve</button>
-<button class="chip" onclick="sablon('Sahilde Yemek','Atakum Sahil')">🍽️ Sahilde Yemek</button>
-<button class="chip" onclick="sablon('Sahilde Yürüyüş','Atakum Sahil')">🚶 Yürüyüş</button>
-<button class="chip" onclick="sablon('Yeni Gelenler Tanışma','Kurupelit Sahil')">🆕 Yeni Gelenler</button>
-</div>
-<button class="katil" style="background:#22c55e" onclick="yeniEtkinlikFormu()">+ Kendi Etkinliğini Oluştur</button>
-<div id="yeniEtkinlikForm" style="display:none">
-<input id="etkinlikAd" placeholder="Etkinlik adı">
-<input id="etkinlikYer" placeholder="Yer: İncesu / Atakum / Kurupelit">
-<button class="katil" style="background:#22c55e" onclick="etkinlikEkle()">Oluştur ✅</button>
-</div>
+<div class="card" id="authCard">
+<h3>Giriş / Kayıt</h3>
+<input id="nameInp" placeholder="Adın">
+<select id="genderInp"><option value="">Kız mısın Erkek misin?</option><option value="kiz">Kızım</option><option value="erkek">Erkeğim</option></select>
+<select id="omuInp"><option value="hayir">OMÜ öğrencisi değilim</option><option value="evet">OMÜ öğrencisiyim</option></select>
+<input id="omuMailInp" placeholder="OMÜ mailin @stu.omu.edu.tr" class="hidden">
+<input id="emailInp" placeholder="E-postan">
+<input id="passInp" type="password" placeholder="Şifren">
+<input id="photoInp" placeholder="Fotoğraf linkin (mecburi değil)">
+<button onclick="register()">Kayıt Ol / Giriş Yap</button>
+<p class="small">Fotoğraf istemezsen boş bırak, harfli avatar çıkar. OMÜ odası için mailin @stu.omu.edu.tr ile bitmeli.</p>
 </div>
 
-<div class="card">
-<h2>💬 Sohbet - Atakum Genel</h2>
-<div id="mesajlar" style="min-height:80px;font-size:14px">Bağlanılıyor...</div>
-<input id="mesajInput" placeholder="Mesaj yaz...">
-<button class="katil" onclick="mesajGonder()">Gönder</button>
-<p style="font-size:11px;color:#666;margin-top:6px">Küfür / numara paylaşımı engellenir • Kod yazmak engellenir</p>
+<div class="card hidden" id="mainCard">
+<div id="userInfo"></div>
+<h3>Sohbet Odaları</h3>
+<button class="roomBtn active" onclick="setRoom('atakum',this)">📍 Atakum Sohbet - Herkes</button>
+<button class="roomBtn hidden" id="kizBtn" onclick="setRoom('kizlar',this)">💖 Kızlar Özel</button>
+<button class="roomBtn hidden" id="omuBtn" onclick="setRoom('omu',this)">🎓 OMÜ'lüler Özel</button>
+<button class="roomBtn hidden" id="eventBtn" onclick="setRoom('etkinlik',this)">🎉 Etkinlik Sohbeti</button>
+<div id="chatBox" style="max-height:300px;overflow:auto"></div>
+<input id="msgInp" placeholder="Mesaj yaz...">
+<button onclick="sendMsg()">Gönder</button>
+<h3 style="margin-top:18px">Etkinlikler <span id="eventLock"></span></h3>
+<div id="eventsBox"></div>
+<input id="eventTitle" placeholder="Etkinlik adı örn: Pazar İncesu">
+<input id="eventDate" type="date">
+<button onclick="createEvent()">Etkinlik Oluştur</button>
 </div>
 
-<div class="card">
-<h2>👤 Profilim</h2>
-<p id="profilYazi">Giriş yapınca profilin burada görünür.</p>
-<p style="font-size:12px;color:#666">Davet kodun: <b id="davetKod">TAYFA-1234</b></p>
-</div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,addDoc,query,orderBy,onSnapshot,doc,setDoc,getDoc,updateDoc,arrayUnion} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-<nav>
-<button onclick="window.scrollTo({top:0,behavior:'smooth'})">🏠 Ana Sayfa</button>
-<button onclick="document.getElementById('mesajInput').focus()">💬 Sohbet</button>
-<button onclick="window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})">👤 Profil</button>
-</nav>
-
-<div class="modal" id="modal">
-<div class="box">
-<span style="float:right;cursor:pointer" onclick="kapat()">✖</span>
-<h2 id="modalBaslik">Giriş Yap</h2>
-<input id="ad" placeholder="Kullanıcı Adı">
-<input id="sifre" type="password" placeholder="Şifre (en az 6 karakter)">
-<button class="katil" onclick="girisYap()">Devam Et</button>
-<p style="font-size:12px;color:#666">Demo SMS Kodu: <b>123456</b></p>
-<input id="smsKod" placeholder="SMS Kodu: 123456">
-<button class="katil" style="background:#22c55e" onclick="dogrula()">Doğrula</button>
-</div>
-</div>
-
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script>
-// BURAYA KENDİ BİLGİLERİNİ YAZ - Firebase > Proje Ayarları > Genel kısmından al
 const firebaseConfig = {
-  apiKey: "BURAYA_KENDI_API_KEYINI_YAZ",
+  apiKey: "AIzaSyB0JBy-qbP6USqgWt10oWohXjkf17gdvas",
   authDomain: "atakum-tayfa.firebaseapp.com",
-  databaseURL: "https://atakum-tayfa-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "atakum-tayfa",
   storageBucket: "atakum-tayfa.firebasestorage.app",
-  messagingSenderId: "BURAYA_KENDI_SENDER_ID_NI_YAZ",
-  appId: "BURAYA_KENDI_APP_ID_NI_YAZ"
+  messagingSenderId: "7207267051",
+  appId: "1:7207267051:web:2f7c2bc88818e0436d2cae"
 };
-const app = firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app); const db = getFirestore(app);
 
-// --- GÜVENLİK 1: Mesajdaki kodu yazı yapar, patlatmayı engeller ---
-function temizle(yazi){
-  return String(yazi).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
-}
-// --- GÜVENLİK 2: Küfür / telefon filtresi ---
-function yasakliMi(yazi){
-  let k = yazi.toLowerCase();
-  let yasak = ['05','telefon','numaram','ara beni','0 5','5xx'];
-  return yasak.some(w => k.includes(w));
-}
+// XSS koruması
+const esc = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-let girisli=false, benimAdim=localStorage.getItem('tayfa_ad')||'';
-let ADMIN_ADI = 'Kemal'; // Sadece sen silebilirsin
+let me=null, myProfile=null, currentRoom='atakum', myLocationOk=false, currentEventId=null, unsubChat=null;
+const ATAKUM_LAT=41.336, ATAKUM_LON=36.329;
+function distance(a,b,c,d){const R=6371;const e=(c-a)*Math.PI/180;const f=(d-b)*Math.PI/180;const g=Math.sin(e/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(f/2)**2;return R*2*Math.atan2(Math.sqrt(g),Math.sqrt(1-g));}
 
-function acModal(t){document.getElementById('modal').classList.add('open'); document.getElementById('modalBaslik').innerText=t==='giris'?'Giriş Yap':'Kayıt Ol';}
-function kapat(){document.getElementById('modal').classList.remove('open');}
-function girisYap(){
-  let a=document.getElementById('ad').value.trim();
-  if(!a){alert('Kullanıcı adı yaz kanka');return;}
-  if(document.getElementById('sifre').value.length<6){alert('Şifre en az 6 karakter');return;}
-  alert('SMS Kodu: 123456');
-}
-function dogrula(){
-  let kod=document.getElementById('smsKod').value.trim();
-  if(kod!=='123456'){alert('Kod yanlış, 123456 yaz');return;}
-  let a=document.getElementById('ad').value.trim()||'Kemal';
-  benimAdim=a; localStorage.setItem('tayfa_ad',a);
-  try{ db.ref('users/'+a).set({name:a,puan:50,son:Date.now()}); }catch(e){}
-  girisTamamla(a);
-  alert('Hoş geldin '+a+' ✅');
-}
-function girisTamamla(a){
-  girisli=true;
-  document.getElementById('topBtns').style.display='none';
-  document.getElementById('userChip').style.display='flex';
-  document.getElementById('userName').innerText=a;
-  document.getElementById('profilYazi').innerText='Hoş geldin '+a+' • 50 puan • Atakum Tayfa üyesi';
-  document.getElementById('davetKod').innerText='TAYFA-'+a.toUpperCase();
-  kapat(); etkinlikleriYenile();
-}
-function cikis(){
-  girisli=false; benimAdim=''; localStorage.removeItem('tayfa_ad');
-  document.getElementById('topBtns').style.display='flex';
-  document.getElementById('userChip').style.display='none';
-  etkinlikleriYenile();
-}
-function mesajDinle(){
-  db.ref('mesajlar_genel').on('value',(s)=>{
-    let el=document.getElementById('mesajlar');
-    if(!s.exists()){el.innerHTML='Henüz mesaj yok, ilk sen yaz 👋';return;}
-    let h='';
-    s.forEach(c=>{
-      let m=c.val();
-      // TEMİZLEME BURADA: gelen mesajı kod değil yazı yapıyoruz
-      h+=`<div style="margin:4px 0"><b>${temizle(m.ad)}:</b> ${temizle(m.text)}</div>`;
-    });
-    el.innerHTML=h;
-  });
-}
-function mesajGonder(){
-  let v=document.getElementById('mesajInput').value.trim();
-  if(!v) return;
-  if(!girisli){acModal('giris');return;}
-  if(yasakliMi(v)){alert('Numara / küfür paylaşmak yasak');return;}
-  db.ref('mesajlar_genel').push({ad:benimAdim,text:v,zaman:Date.now()});
-  document.getElementById('mesajInput').value='';
-}
-function sablon(ad,yer){
-  document.getElementById('etkinlikAd').value=ad;
-  document.getElementById('etkinlikYer').value=yer;
-  document.getElementById('yeniEtkinlikForm').style.display='block';
-}
-function etkinlikleriYenile(){
-  db.ref('etkinlikler').once('value',(s)=>{
-    let alan=document.getElementById('etkinlikAlani');
-    if(!s.exists()){
-      db.ref('etkinlikler').push({ad:'☕ Sahilde Kahve - Akşam Yemeği',yer:'İncesu Sahil',saat:'18:00',katilanlar:{Kemal:true}});
-      return;
-    }
-    let html='';
-    s.forEach(c=>{
-      let e=c.val(); let id=c.key;
-      let k=e.katilanlar?Object.keys(e.katilanlar):[];
-      let ben=k.includes(benimAdim);
-      let blur=!girisli?'blur':'';
-      let cover=!girisli?`<div class="cover"><b>Katılmak için giriş yap</b><button class="btn yesil" onclick="acModal('giris')">Giriş Yap</button></div>`:'';
-      // SADECE ADMIN SİLEBİLİR - başkası butonu bile göremez
-      let silButonu = (benimAdim===ADMIN_ADI) ? `<button class="katil" style="background:#ef4444" onclick="etkinligiSil('${id}')">🗑️ Sil (Sadece Admin)</button>` : '';
-      html+=`<div class="etkinlik"><div class="${blur}"><h3>${temizle(e.ad)}</h3><p>📍 ${temizle(e.yer)} • 🕕 ${temizle(e.saat)} • 👥 ${k.length} kişi</p><p>Katılanlar: ${temizle(k.join(', '))}</p></div>${cover}${girisli ? (ben ? `<button class="katil" style="background:#64748b">✅ Katıldın</button>` : `<button class="katil" onclick="katilEtkinlik('${id}')">Katıl</button>`) : ''}${silButonu}</div>`;
-    });
-    alan.innerHTML=html;
-  });
-}
-function katilEtkinlik(id){
-  if(!girisli){acModal('giris');return;}
-  db.ref('etkinlikler/'+id+'/katilanlar').update({[benimAdim]:true});
-  alert('Katıldın ✅');
-  etkinlikleriYenile();
-}
-function etkinligiSil(id){
-  if(benimAdim!==ADMIN_ADI){alert('Sadece admin silebilir');return;}
-  if(!confirm('Silmek istiyor musun kanka?'))return;
-  db.ref('etkinlikler/'+id).remove();
-  etkinlikleriYenile();
-}
-function yeniEtkinlikFormu(){if(!girisli){acModal('giris');return;} document.getElementById('yeniEtkinlikForm').style.display='block';}
-function etkinlikEkle(){
-  let a=document.getElementById('etkinlikAd').value.trim();
-  let y=document.getElementById('etkinlikYer').value.trim()||'Atakum';
-  if(!a){alert('Etkinlik adı yaz');return;}
-  db.ref('etkinlikler').push({ad:a,yer:y,saat:'18:00',katilanlar:{[benimAdim]:true}});
-  document.getElementById('yeniEtkinlikForm').style.display='none';
-  alert(a+' oluşturuldu ✅');
-  etkinlikleriYenile();
-}
-db.ref('users').on('value',(s)=>{
-  let n=s.exists()?Object.keys(s.val()).length:0;
-  document.getElementById('kisiSayi').innerText=n;
+navigator.geolocation?.getCurrentPosition(p=>{
+  const d=distance(p.coords.latitude,p.coords.longitude,ATAKUM_LAT,ATAKUM_LON);
+  if(d<=15){myLocationOk=true;document.getElementById('locStatus').innerText=`📍 Atakum'a ${d.toFixed(1)} km - Etkinlikler açık`;}
+  else{document.getElementById('locStatus').innerText=`🚫 Atakum'a ${d.toFixed(1)} km uzaktasın - Etkinlikler kapalı`;document.getElementById('eventLock').innerText='🔒';}
+  loadEvents();
+},()=>{document.getElementById('locStatus').innerText='⚠️ Konum izni vermedin - Etkinlikler için konum açmalısın';loadEvents();});
+
+document.getElementById('omuInp').onchange=e=>{document.getElementById('omuMailInp').classList.toggle('hidden',e.target.value!=='evet');};
+
+window.register=async()=>{
+  const name=document.getElementById('nameInp').value.trim();
+  const gender=document.getElementById('genderInp').value;
+  const omu=document.getElementById('omuInp').value;
+  const omuMail=document.getElementById('omuMailInp').value.trim();
+  const email=document.getElementById('emailInp').value.trim();
+  const pass=document.getElementById('passInp').value;
+  const photo=document.getElementById('photoInp').value.trim();
+  if(!name||!gender||!email||!pass) return alert('Ad, Kız/Erkek, mail ve şifre lazım kanka');
+  if(omu==='evet'&&!omuMail.endsWith('@stu.omu.edu.tr')) return alert('OMÜ için mail @stu.omu.edu.tr ile bitmeli');
+  try{
+    let cred;
+    try{cred=await createUserWithEmailAndPassword(auth,email,pass);}
+    catch(err){ if(err.code==='auth/email-already-in-use'){cred=await signInWithEmailAndPassword(auth,email,pass);} else {throw err;} }
+    await setDoc(doc(db,'users',cred.user.uid),{name,gender,omu:omu==='evet',omuMail:omu==='evet'?omuMail:'',photo:photo||'',omVerified:omu==='evet'},{merge:true});
+  }catch(e){alert(e.message);}
+};
+
+onAuthStateChanged(auth,async u=>{
+  if(!u) return; me=u;
+  const s=await getDoc(doc(db,'users',u.uid)); myProfile=s.data()||{};
+  document.getElementById('authCard').classList.add('hidden');
+  document.getElementById('mainCard').classList.remove('hidden');
+  document.getElementById('userInfo').innerHTML=`Hoş geldin <b>${esc(myProfile.name)}</b> ${myProfile.gender==='kiz'?'💖':'💙'} ${myProfile.omu?'🎓 OMÜ':''}`;
+  if(myProfile.gender==='kiz') document.getElementById('kizBtn').classList.remove('hidden');
+  if(myProfile.omu) document.getElementById('omuBtn').classList.remove('hidden');
+  listenChat(); loadEvents();
 });
-if(benimAdim){document.getElementById('ad').value=benimAdim; girisTamamla(benimAdim);}
-mesajDinle(); etkinlikleriYenile();
-fetch('https://api.open-meteo.com/v1/forecast?latitude=41.32&longitude=36.27&current=temperature_2m&timezone=Europe%2FIstanbul').then(r=>r.json()).then(d=>{document.getElementById('hava').innerText=d.current.temperature_2m+'°C Atakum';}).catch(()=>{document.getElementById('hava').innerText='3.6°C Atakum';});
+
+window.setRoom=(room,btn)=>{
+  if(room==='kizlar'&&myProfile.gender!=='kiz') return alert('Bu oda sadece kızlara');
+  if(room==='omu'&&!myProfile.omu) return alert('Bu oda sadece OMÜ mailini doğrulayanlara');
+  currentRoom=room; document.querySelectorAll('.roomBtn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); listenChat();
+};
+
+function listenChat(){
+  if(unsubChat) unsubChat();
+  const col = currentRoom==='etkinlik'&&currentEventId
+    ? collection(db,'events',currentEventId,'chat')
+    : collection(db,'rooms',currentRoom,'messages');
+  unsubChat = onSnapshot(query(col,orderBy('time','asc')),(s)=>{
+    document.getElementById('chatBox').innerHTML=s.docs.map(d=>{
+      const m=d.data(); const letter=(m.name||'?')[0].toUpperCase();
+      const av=m.photo?`<img src="${esc(m.photo)}" style="width:36px;height:36px;border-radius:50%;object-fit:cover">`:`<span class="avatar">${esc(letter)}</span>`;
+      return `<div class="msg">${av}<span><b>${esc(m.name)}</b><br>${esc(m.text)}</span></div>`;
+    }).join('');
+  });
+}
+
+window.sendMsg=async()=>{
+  const text=document.getElementById('msgInp').value.trim(); if(!text) return;
+  const col = currentRoom==='etkinlik'&&currentEventId
+    ? collection(db,'events',currentEventId,'chat')
+    : collection(db,'rooms',currentRoom,'messages');
+  await addDoc(col,{name:myProfile.name,photo:myProfile.photo||'',text,time:Date.now()});
+  document.getElementById('msgInp').value='';
+};
+
+window.createEvent=async()=>{
+  if(!myLocationOk) return alert('Etkinlik için Atakum’a 15 km içinde olman lazım');
+  const title=document.getElementById('eventTitle').value.trim(); const date=document.getElementById('eventDate').value;
+  if(!title) return alert('Etkinlik adı yaz');
+  await addDoc(collection(db,'events'),{title,date,creator:myProfile.name,joined:[me.uid],time:Date.now()});
+};
+
+function loadEvents(){
+  onSnapshot(query(collection(db,'events'),orderBy('time','desc')),(s)=>{
+    if(!myLocationOk){document.getElementById('eventsBox').innerHTML='<p class="small">Etkinlikler 15 km kuralı yüzünden gizli.</p>';return;}
+    document.getElementById('eventsBox').innerHTML=s.docs.map(d=>{
+      const e=d.data(); const joined=e.joined?.includes(me?.uid);
+      return `<div class="msg"><span><b>${esc(e.title)}</b> - ${esc(e.date)}<br>Katılan: ${e.joined?.length||0} kişi<br><button onclick="joinEvent('${d.id}')">${joined?'Sohbete Gir':'Katıl + Sohbete Gir'}</button></span></div>`;
+    }).join('');
+  });
+}
+
+window.joinEvent=async(id)=>{
+  await updateDoc(doc(db,'events',id),{joined:arrayUnion(me.uid)});
+  currentEventId=id; document.getElementById('eventBtn').classList.remove('hidden');
+  setRoom('etkinlik',document.getElementById('eventBtn'));
+};
 </script>
 </body>
-  </html>
+</html>
