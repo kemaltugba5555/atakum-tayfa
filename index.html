@@ -56,11 +56,10 @@ button{background:#22c55e;font-weight:bold;cursor:pointer}
 <!-- ANA UYGULAMA EKRANI -->
 <div class="hidden" id="mainCard">
     
-    <!-- SOHBET SEKMESİ -->
     <div id="anaEkran">
         <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-                <div id="userInfo">Yükleniyor...</div>
+                <div id="userInfo">Sohbete bağlanılıyor...</div>
             </div>
             <button id="verifyBtn" class="hidden" style="background:#f59e0b; margin-top:10px;" onclick="tekrarGonder()">📧 Mailini Doğrula</button>
         </div>
@@ -171,7 +170,6 @@ let unsubAtakum=null, unsubKiz=null, unsubOmu=null, unsubEtkinlik=null;
 
 function distance(a,b,c,d){const R=6371;const e=(c-a)*Math.PI/180;const f=(d-b)*Math.PI/180;const g=Math.sin(e/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(f/2)**2;return R*2*Math.atan2(Math.sqrt(g),Math.sqrt(1-g));}
 
-// Konum kontrolü
 navigator.geolocation?.getCurrentPosition(p=>{
   const d=distance(p.coords.latitude,p.coords.longitude,ATAKUM_LAT,ATAKUM_LON);
   if(d<=15){myLocationOk=true;document.getElementById('locStatus').innerText=`📍 Atakum'a ${d.toFixed(1)} km - Etkinlikler açık`;}
@@ -270,16 +268,18 @@ window.sifreDegistir = async () => {
 onAuthStateChanged(auth,async u=>{
   if(!u) return; me=u;
   
-  // Ekranı hemen aç (Yükleniyorda kalmasın diye)
+  // --- EKRANI ANINDA AÇ (Bekleme yok) ---
   document.getElementById('authCard').classList.add('hidden');
   document.getElementById('mainCard').classList.remove('hidden');
   document.getElementById('bottomNav').classList.remove('hidden');
   
+  // Hafızadan ismi çekip ekrana yaz
   let hizliIsim = localStorage.getItem('hizli_isim');
   if(hizliIsim){
       document.getElementById('userInfo').innerHTML = `Hoş geldin <b>${esc(hizliIsim)}</b>`;
   }
 
+  // --- VERİTABANI BİLGİLERİNİ ARKA PLANDA ÇEK ---
   const s=await getDoc(doc(db,'users',u.uid)); 
   myProfile=s.data()||{};
   isProfileReady = true;
