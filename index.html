@@ -6,11 +6,12 @@
 <title>ATAKUM TAYFA</title>
 <style>
 *{box-sizing:border-box} body{margin:0;font-family:Arial;background:#0f172a;color:#fff}
-.header{height:280px;background:url('https://turkcevesosyalbilimler-egitim.omu.edu.tr/user/sites/turkcevesosyalbilimler-egitim.omu.edu.tr/pages/galeri/resimler/08.Samsun/27908207_1650378398358618_8390427113266899530_o.jpg') center/cover;display:flex;flex-direction:column;justify-content:end;padding:18px}
+.header{height:250px;background:url('https://turkcevesosyalbilimler-egitim.omu.edu.tr/user/sites/turkcevesosyalbilimler-egitim.omu.edu.tr/pages/galeri/resimler/08.Samsun/27908207_1650378398358618_8390427113266899530_o.jpg') center/cover;display:flex;flex-direction:column;justify-content:end;padding:18px}
 .header h1{margin:0;font-size:36px;text-shadow:0 2px 10px #000}
 .header p{margin:4px 0;text-shadow:0 1px 6px #000}
 .card{background:#1e293b;margin:12px;padding:14px;border-radius:14px}
-input,select,button{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:none;font-size:15px}
+input,select,button,textarea{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:none;font-size:15px;font-family:Arial}
+textarea{resize:none; height:80px; font-size:16px;}
 button{background:#22c55e;font-weight:bold;cursor:pointer}
 .roomBtn{background:#334155;color:#fff}
 .roomBtn.active{background:#22c55e;color:#000}
@@ -49,8 +50,8 @@ button{background:#22c55e;font-weight:bold;cursor:pointer}
 <button class="roomBtn hidden" id="omuBtn" onclick="setRoom('omu',this)">🎓 OMÜ'lüler Özel</button>
 <button class="roomBtn hidden" id="eventBtn" onclick="setRoom('etkinlik',this)">🎉 Etkinlik Sohbeti</button>
 
-<div id="chatBox" style="max-height:300px;overflow:auto"></div>
-<input id="msgInp" placeholder="Mesaj yaz...">
+<div id="chatBox" style="max-height:350px;overflow:auto"></div>
+<textarea id="msgInp" placeholder="Mesajını buraya yaz..."></textarea>
 <button onclick="sendMsg()">Gönder</button>
 
 <h3 style="margin-top:18px">Etkinlikler <span id="eventLock"></span></h3>
@@ -82,7 +83,7 @@ const auth = getAuth(app); const db = getFirestore(app);
 
 const esc = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-let me=null, myProfile=null, currentRoom='atakum', myLocationOk=false, currentEventId=null, unsubChat=null;
+let me=null, myProfile=null, currentRoom='atakum', myLocationOk=false, currentEventId=null, unsubChat=null, lastMsgTime=Date.now();
 const ATAKUM_LAT=41.336, ATAKUM_LON=36.329;
 function distance(a,b,c,d){const R=6371;const e=(c-a)*Math.PI/180;const f=(d-b)*Math.PI/180;const g=Math.sin(e/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(f/2)**2;return R*2*Math.atan2(Math.sqrt(g),Math.sqrt(1-g));}
 
@@ -133,10 +134,8 @@ window.register=async()=>{
 window.tekrarGonder = async () => {
     try {
         await sendEmailVerification(auth.currentUser);
-        alert("Doğrulama maili tekrar gönderildi! Lütfen Gelen Kutunu ve Spam klasörünü kontrol et.");
-    } catch(e) {
-        alert("Hata: " + e.message);
-    }
+        alert("Doğrulama maili tekrar gönderildi!");
+    } catch(e) { alert("Hata: " + e.message); }
 };
 
 onAuthStateChanged(auth,async u=>{
@@ -149,11 +148,8 @@ onAuthStateChanged(auth,async u=>{
   let omuDurum = myProfile.omu ? (u.emailVerified ? '🎓 OMÜ (Onaylı)' : '⚠️ Mailini Onayla') : '';
   document.getElementById('userInfo').innerHTML=`Hoş geldin <b>${esc(myProfile.name)}</b> ${myProfile.gender==='kiz'?'💖':'💙'} ${omuDurum}`;
   
-  if(!u.emailVerified){
-      document.getElementById('verifyBtn').classList.remove('hidden');
-  } else {
-      document.getElementById('verifyBtn').classList.add('hidden');
-  }
+  if(!u.emailVerified) document.getElementById('verifyBtn').classList.remove('hidden');
+  else document.getElementById('verifyBtn').classList.add('hidden');
 
   if(myProfile.gender==='kiz') document.getElementById('kizBtn').classList.remove('hidden');
   if(myProfile.omu && u.emailVerified) document.getElementById('omuBtn').classList.remove('hidden');
@@ -168,7 +164,7 @@ onAuthStateChanged(auth,async u=>{
 window.setRoom=(room,btn)=>{
   if(room==='kizlar'&&myProfile.gender!=='kiz') return alert('Bu oda sadece kızlara');
   if(room==='omu'&&!myProfile.omu) return alert('Bu oda sadece OMÜ mailini doğrulayanlara');
-  if(room==='omu' && !me.emailVerified) return alert('OMÜ odasına girmek için önce mailine gelen doğrulama linkine tıklamalısın!');
+  if(room==='omu' && !me.emailVerified) return alert('OMÜ odasına girmek için önce mailini onayla!');
   
   currentRoom=room; document.querySelectorAll('.roomBtn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); listenChat();
 };
@@ -178,22 +174,42 @@ function listenChat(){
   const col = currentRoom==='etkinlik'&&currentEventId
     ? collection(db,'events',currentEventId,'chat')
     : collection(db,'rooms',currentRoom,'messages');
+    
   unsubChat = onSnapshot(query(col,orderBy('time','asc')),(s)=>{
-    document.getElementById('chatBox').innerHTML=s.docs.map(d=>{
+    let html = '';
+    s.docs.forEach(d=>{
       const m=d.data(); const letter=(m.name||'?')[0].toUpperCase();
       const av=m.photo?`<img src="${esc(m.photo)}" style="width:36px;height:36px;border-radius:50%;object-fit:cover">`:`<span class="avatar">${esc(letter)}</span>`;
-      return `<div class="msg">${av}<span><b>${esc(m.name)}</b><br>${esc(m.text)}</span></div>`;
-    }).join('');
+      html += `<div class="msg">${av}<span><b>${esc(m.name)}</b><br>${esc(m.text)}</span></div>`;
+      
+      // YENİ MESAJ BİLDİRİMİ (Kendi mesajın değilse ve son 3 saniyede geldiyse)
+      if(m.time > lastMsgTime && m.name !== myProfile.name) {
+          // Titreşim
+          if(navigator.vibrate) navigator.vibrate([200, 100, 200]);
+          // Ses (Tarayıcıların izin verdiği basit bir bip sesi)
+          try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.type = 'sine'; osc.frequency.value = 800;
+            gain.gain.setValueAtTime(0.1, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+            osc.start(); osc.stop(ctx.currentTime + 0.1);
+          } catch(e){}
+      }
+    });
+    document.getElementById('chatBox').innerHTML = html;
+    lastMsgTime = Date.now(); // Zamanı güncelle
   });
 }
 
-// 1. MESAJ GÖNDERME DÜZELTİLDİ (Kutu hemen siliniyor)
 window.sendMsg=async()=>{
   const inp = document.getElementById('msgInp');
   const text = inp.value.trim(); 
   if(!text) return;
   
-  inp.value = ''; // Mesaj kutusunu hemen temizle
+  inp.value = ''; // Kutu hemen boşalır
   
   const col = currentRoom==='etkinlik'&&currentEventId
     ? collection(db,'events',currentEventId,'chat')
@@ -201,15 +217,27 @@ window.sendMsg=async()=>{
   
   try {
     await addDoc(col,{name:myProfile.name,photo:myProfile.photo||'',text,time:Date.now()});
+    lastMsgTime = Date.now(); // Kendi mesajın için bildirim çalmasın diye zamanı güncelle
   } catch(e) {
     alert("Mesaj gönderilemedi: " + e.message);
-    inp.value = text; // Hata olursa mesajı geri koy
+    inp.value = text; 
   }
 };
 
-// 2. ETKİNLİK OLUŞTURMA DÜZELTİLDİ (Adres ve Saat eklendi)
+// Enter tuşuyla mesaj gönderme
+document.getElementById('msgInp').addEventListener('keypress', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMsg();
+    }
+});
+
 window.createEvent=async()=>{
-  if(!myLocationOk) return alert('Etkinlik oluşturmak için Atakum’a 15 km içinde olman lazım kanka');
+  // Konum kontrolünü biraz daha belirgin yaptık, sessiz kalmayacak
+  if(!myLocationOk) {
+      alert('Etkinlik oluşturmak için Atakum’a 15 km içinde olmalısın. Konumunu açıp izin verdiğinden emin ol.');
+      return;
+  }
   
   const title=document.getElementById('eventTitle').value.trim(); 
   const address=document.getElementById('eventAddress').value.trim();
@@ -220,23 +248,17 @@ window.createEvent=async()=>{
   
   try {
     await addDoc(collection(db,'events'),{
-        title, 
-        address,
-        date,
-        time,
-        creator:myProfile.name,
-        joined:[me.uid],
-        time:Date.now()
+        title, address, date, time,
+        creator:myProfile.name, joined:[me.uid], time:Date.now()
     });
     alert("Etkinlik başarıyla oluşturuldu!");
     
-    // Formu temizle
     document.getElementById('eventTitle').value = '';
     document.getElementById('eventAddress').value = '';
     document.getElementById('eventDate').value = '';
     document.getElementById('eventTime').value = '';
   } catch(e) {
-    alert("Hata: " + e.message);
+    alert("Etkinlik oluşturulamadı: " + e.message);
   }
 };
 
