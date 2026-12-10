@@ -42,6 +42,7 @@ button{background:#22c55e;font-weight:bold}
 
 <div class="card hidden" id="mainCard">
 <div id="userInfo"></div>
+<button id="verifyBtn" class="hidden" style="background:#f59e0b; margin-bottom:10px;" onclick="tekrarGonder()">📧 Doğrulama Mailini Tekrar Gönder</button>
 <h3>Sohbet Odaları</h3>
 <button class="roomBtn active" onclick="setRoom('atakum',this)">📍 Atakum Sohbet - Herkes</button>
 <button class="roomBtn hidden" id="kizBtn" onclick="setRoom('kizlar',this)">💖 Kızlar Özel</button>
@@ -104,14 +105,11 @@ window.register=async()=>{
     try{
       cred=await createUserWithEmailAndPassword(auth,email,pass);
       await sendEmailVerification(cred.user);
-      alert("Kayıt başarılı! Lütfen mailine gelen doğrulama linkine tıkla. (Spam/Gereksiz klasörüne de bak!)");
+      alert("Kayıt başarılı! Mailine doğrulama linki gönderdik. (Spam klasörüne de bak!)");
     }
     catch(err){ 
       if(err.code==='auth/email-already-in-use'){
         cred=await signInWithEmailAndPassword(auth,email,pass);
-        if(!cred.user.emailVerified){
-            alert("Giriş yaptın ama mailin henüz doğrulanmamış. Lütfen mailine gelen linke tıkla.");
-        }
       } else {throw err;} 
     }
     
@@ -125,15 +123,32 @@ window.register=async()=>{
   }catch(e){alert(e.message);}
 };
 
+window.tekrarGonder = async () => {
+    try {
+        await sendEmailVerification(auth.currentUser);
+        alert("Doğrulama maili tekrar gönderildi! Lütfen Gelen Kutunu ve Spam klasörünü kontrol et.");
+    } catch(e) {
+        alert("Hata: " + e.message);
+    }
+};
+
 onAuthStateChanged(auth,async u=>{
   if(!u) return; me=u;
   const s=await getDoc(doc(db,'users',u.uid)); myProfile=s.data()||{};
+  
+  // BURASI DEĞİŞTİ: Mail doğrulanmasa bile direkt içeri alıyoruz!
   document.getElementById('authCard').classList.add('hidden');
   document.getElementById('mainCard').classList.remove('hidden');
   
   let omuDurum = myProfile.omu ? (u.emailVerified ? '🎓 OMÜ (Onaylı)' : '⚠️ Mailini Onayla') : '';
   document.getElementById('userInfo').innerHTML=`Hoş geldin <b>${esc(myProfile.name)}</b> ${myProfile.gender==='kiz'?'💖':'💙'} ${omuDurum}`;
   
+  if(!u.emailVerified){
+      document.getElementById('verifyBtn').classList.remove('hidden');
+  } else {
+      document.getElementById('verifyBtn').classList.add('hidden');
+  }
+
   if(myProfile.gender==='kiz') document.getElementById('kizBtn').classList.remove('hidden');
   if(myProfile.omu && u.emailVerified) document.getElementById('omuBtn').classList.remove('hidden');
   else if(myProfile.omu && !u.emailVerified){
@@ -147,7 +162,7 @@ onAuthStateChanged(auth,async u=>{
 window.setRoom=(room,btn)=>{
   if(room==='kizlar'&&myProfile.gender!=='kiz') return alert('Bu oda sadece kızlara');
   if(room==='omu'&&!myProfile.omu) return alert('Bu oda sadece OMÜ mailini doğrulayanlara');
-  if(room==='omu' && !me.emailVerified) return alert('OMÜ odasına girmek için önce mailine gelen doğrulama linkine tıklamalısın!');
+  if(room==='omu' && !me.emailVerified) return alert('OMÜ odasına girmek için önce mailine gelen doğrulama linkine tıklamalısın! (Sağ üstteki Tekrar Gönder butonunu kullanabilirsin)');
   
   currentRoom=room; document.querySelectorAll('.roomBtn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); listenChat();
 };
