@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ATAKUM TAYFA</title>
 <style>
-*{box-sizing:border-box} body{margin:0;font-family:Arial;background:#0f172a;color:#fff}
+*{box-sizing:border-box} body{margin:0;font-family:Arial;background:#0f172a;color:#fff; padding-bottom: 70px;}
 .header{height:250px;background:url('https://turkcevesosyalbilimler-egitim.omu.edu.tr/user/sites/turkcevesosyalbilimler-egitim.omu.edu.tr/pages/galeri/resimler/08.Samsun/27908207_1650378398358618_8390427113266899530_o.jpg') center/cover;display:flex;flex-direction:column;justify-content:end;padding:18px}
 .header h1{margin:0;font-size:36px;text-shadow:0 2px 10px #000}
 .header p{margin:4px 0;text-shadow:0 1px 6px #000}
@@ -19,6 +19,18 @@ button{background:#22c55e;font-weight:bold;cursor:pointer}
 .avatar{width:36px;height:36px;border-radius:50%;background:#f59e0b;display:flex;align-items:center;justify-content:center;font-weight:bold;flex-shrink:0}
 .hidden{display:none} .small{font-size:12px;opacity:.8}
 .chat-window { margin-bottom: 20px; border-bottom: 2px solid #334155; padding-bottom: 10px;}
+
+/* ALT MENÜ TASARIMI */
+.bottom-nav {
+    position: fixed; bottom: 0; left: 0; width: 100%;
+    background: #1e293b; display: flex; justify-content: space-around;
+    padding: 10px 0; border-top: 1px solid #334155; z-index: 100;
+}
+.bottom-nav button {
+    background: transparent; color: #94a3b8; border: none;
+    font-size: 12px; margin: 0; width: auto; padding: 5px 10px;
+}
+.bottom-nav button.active { color: #22c55e; }
 </style>
 </head>
 <body>
@@ -42,62 +54,105 @@ button{background:#22c55e;font-weight:bold;cursor:pointer}
 </div>
 
 <div class="card hidden" id="mainCard">
-<!-- ÇIKIŞ BUTONU EKLENDİ -->
 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
     <div id="userInfo" style="flex:1;">Sohbet başlatılıyor...</div>
-    <button onclick="cikisYap()" style="width:auto; padding:8px 12px; background:#ef4444; font-size:12px; margin-left:10px;">Çıkış Yap</button>
 </div>
 
 <button id="verifyBtn" class="hidden" style="background:#f59e0b; margin-bottom:10px;" onclick="tekrarGonder()">📧 Doğrulama Mailini Tekrar Gönder</button>
 
-<div id="atakumChatWindow" class="chat-window">
-    <h3>📍 Atakum Sohbet</h3>
-    <div id="atakumBox" style="max-height:200px;overflow:auto"></div>
-    <textarea id="atakumInp" placeholder="Atakum sohbetine yaz..."></textarea>
-    <button onclick="sendMsg('atakum')">Gönder</button>
+<!-- ANA SOHBET EKRANI -->
+<div id="anaEkran">
+    <div id="atakumChatWindow" class="chat-window">
+        <h3>📍 Atakum Sohbet</h3>
+        <div id="atakumBox" style="max-height:200px;overflow:auto"></div>
+        <textarea id="atakumInp" placeholder="Atakum sohbetine yaz..."></textarea>
+        <button onclick="sendMsg('atakum')">Gönder</button>
+    </div>
+
+    <div id="eventChatWindow" class="chat-window hidden">
+        <h3>🎉 Etkinlik Sohbeti</h3>
+        <div id="eventBox" style="max-height:200px;overflow:auto"></div>
+        <textarea id="eventInp" placeholder="Etkinlik sohbetine yaz..."></textarea>
+        <button onclick="sendMsg('etkinlik')">Gönder</button>
+    </div>
+
+    <div id="kizChatWindow" class="chat-window hidden">
+        <h3>💖 Kızlar Özel Sohbet</h3>
+        <div id="kizBox" style="max-height:200px;overflow:auto"></div>
+        <textarea id="kizInp" placeholder="Kızlar sohbetine yaz..."></textarea>
+        <button onclick="sendMsg('kizlar')">Gönder</button>
+    </div>
+
+    <div id="omuChatWindow" class="chat-window hidden">
+        <h3>🎓 OMÜ'lüler Özel Sohbet</h3>
+        <div id="omuBox" style="max-height:200px;overflow:auto"></div>
+        <textarea id="omuInp" placeholder="OMÜ sohbetine yaz..."></textarea>
+        <button onclick="sendMsg('omu')">Gönder</button>
+    </div>
+
+    <h3 style="margin-top:18px">Sohbet Odaları</h3>
+    <button class="roomBtn active" onclick="setRoom('atakum',this)">📍 Atakum Sohbet</button>
+    <button class="roomBtn hidden" id="eventBtn" onclick="setRoom('etkinlik',this)">🎉 Etkinlik Sohbeti</button>
+    <button class="roomBtn hidden" id="kizBtn" onclick="setRoom('kizlar',this)">💖 Kız Sohbet</button>
+    <button class="roomBtn hidden" id="omuBtn" onclick="setRoom('omu',this)">🎓 OMÜ Sohbet</button>
+
+    <h3 style="margin-top:18px">Etkinlikler <span id="eventLock"></span></h3>
+    <div id="eventsBox"></div>
+
+    <h3 style="margin-top:18px">Yeni Etkinlik Oluştur</h3>
+    <input id="eventTitle" placeholder="Etkinlik adı (örn: Pazar İncesu Yürüyüşü)">
+    <input id="eventAddress" placeholder="Adres / Buluşma Yeri (örn: İncesu Parkı)">
+    <input id="eventDate" type="date">
+    <input id="eventTime" type="time">
+    <button onclick="createEvent()" style="background:#3b82f6">Etkinlik Oluştur</button>
 </div>
 
-<div id="eventChatWindow" class="chat-window hidden">
-    <h3>🎉 Etkinlik Sohbeti</h3>
-    <div id="eventBox" style="max-height:200px;overflow:auto"></div>
-    <textarea id="eventInp" placeholder="Etkinlik sohbetine yaz..."></textarea>
-    <button onclick="sendMsg('etkinlik')">Gönder</button>
+<!-- AYARLAR EKRANI (Gizli Başlar) -->
+<div id="ayarlarEkran" class="hidden">
+    <h3>⚙️ Ayarlar</h3>
+    
+    <div class="card">
+        <h4>Profil Bilgileri</h4>
+        <p class="small">İsim: <b id="ayarIsim"></b></p>
+        <p class="small">Durum: <b id="ayarDurum"></b></p>
+    </div>
+
+    <div class="card">
+        <h4>Gizlilik ve Bildirimler</h4>
+        <label class="small">Mesaj Bildirimleri:</label>
+        <select id="ayarBildirim">
+            <option value="herkes">Herkesten Bildirim Al</option>
+            <option value="arkadas">Sadece Arkadaşlardan</option>
+            <option value="kapali">Tamamen Kapalı (Sessiz)</option>
+        </select>
+
+        <label class="small" style="margin-top:10px; display:block;">Konum İzni:</label>
+        <select id="ayarKonum">
+            <option value="acik">Açık (Etkinlikleri Göster)</option>
+            <option value="kapali">Kapalı (Gizli Mod)</option>
+        </select>
+    </div>
+
+    <div class="card">
+        <h4>Güvenlik</h4>
+        <input id="yeniSifre" type="password" placeholder="Yeni Şifreni Gir">
+        <button onclick="sifreDegistir()" style="background:#f59e0b">Şifremi Değiştir</button>
+    </div>
+
+    <button onclick="cikisYap()" style="background:#ef4444; margin-top:20px;">Çıkış Yap</button>
 </div>
 
-<div id="kizChatWindow" class="chat-window hidden">
-    <h3>💖 Kızlar Özel Sohbet</h3>
-    <div id="kizBox" style="max-height:200px;overflow:auto"></div>
-    <textarea id="kizInp" placeholder="Kızlar sohbetine yaz..."></textarea>
-    <button onclick="sendMsg('kizlar')">Gönder</button>
 </div>
 
-<div id="omuChatWindow" class="chat-window hidden">
-    <h3>🎓 OMÜ'lüler Özel Sohbet</h3>
-    <div id="omuBox" style="max-height:200px;overflow:auto"></div>
-    <textarea id="omuInp" placeholder="OMÜ sohbetine yaz..."></textarea>
-    <button onclick="sendMsg('omu')">Gönder</button>
-</div>
-
-<h3 style="margin-top:18px">Sohbet Odaları</h3>
-<button class="roomBtn active" onclick="setRoom('atakum',this)">📍 Atakum Sohbet</button>
-<button class="roomBtn hidden" id="eventBtn" onclick="setRoom('etkinlik',this)">🎉 Etkinlik Sohbeti</button>
-<button class="roomBtn hidden" id="kizBtn" onclick="setRoom('kizlar',this)">💖 Kız Sohbet</button>
-<button class="roomBtn hidden" id="omuBtn" onclick="setRoom('omu',this)">🎓 OMÜ Sohbet</button>
-
-<h3 style="margin-top:18px">Etkinlikler <span id="eventLock"></span></h3>
-<div id="eventsBox"></div>
-
-<h3 style="margin-top:18px">Yeni Etkinlik Oluştur</h3>
-<input id="eventTitle" placeholder="Etkinlik adı (örn: Pazar İncesu Yürüyüşü)">
-<input id="eventAddress" placeholder="Adres / Buluşma Yeri (örn: İncesu Parkı)">
-<input id="eventDate" type="date">
-<input id="eventTime" type="time">
-<button onclick="createEvent()" style="background:#3b82f6">Etkinlik Oluştur</button>
+<!-- ALT MENÜ -->
+<div class="bottom-nav" id="bottomNav">
+    <button id="btnNavSohbet" class="active" onclick="sekmeDegistir('sohbet')">💬 Sohbet</button>
+    <button id="btnNavAyarlar" onclick="sekmeDegistir('ayarlar')">⚙️ Ayarlar</button>
 </div>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,sendEmailVerification} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,sendEmailVerification,updatePassword} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,collection,addDoc,query,orderBy,onSnapshot,doc,setDoc,getDoc,updateDoc,arrayUnion} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -160,7 +215,9 @@ window.register=async()=>{
         name, gender, omu:omu==='evet', 
         omuMail:omu==='evet'?omuMail:'', 
         photo:photo||'', 
-        omVerified: (omu==='evet' && cred.user.emailVerified)
+        omVerified: (omu==='evet' && cred.user.emailVerified),
+        ayarBildirim: 'herkes',
+        ayarKonum: 'acik'
     },{merge:true});
     
   }catch(e){alert(e.message);}
@@ -173,14 +230,46 @@ window.tekrarGonder = async () => {
     } catch(e) { alert("Hata: " + e.message); }
 };
 
-// ÇIKIŞ YAP FONKSİYONU
 window.cikisYap = async () => {
     try {
         await auth.signOut();
-        localStorage.clear(); // Tarayıcı hafızasını temizle
-        window.location.reload(); // Sayfayı yenile
+        localStorage.clear(); 
+        window.location.reload(); 
+    } catch(e) { alert("Çıkış yapılamadı: " + e.message); }
+};
+
+// ALT MENÜ SEKMELERİ
+window.sekmeDegistir = (sekme) => {
+    if(sekme === 'sohbet') {
+        document.getElementById('anaEkran').classList.remove('hidden');
+        document.getElementById('ayarlarEkran').classList.add('hidden');
+        document.getElementById('btnNavSohbet').classList.add('active');
+        document.getElementById('btnNavAyarlar').classList.remove('active');
+    } else {
+        document.getElementById('anaEkran').classList.add('hidden');
+        document.getElementById('ayarlarEkran').classList.remove('hidden');
+        document.getElementById('btnNavSohbet').classList.remove('active');
+        document.getElementById('btnNavAyarlar').classList.add('active');
+        // Ayarları doldur
+        if(myProfile) {
+            document.getElementById('ayarIsim').innerText = myProfile.name || "Belirtilmemiş";
+            document.getElementById('ayarDurum').innerText = myProfile.omu ? (me.emailVerified ? 'OMÜ Onaylı' : 'OMÜ Onaysız') : 'Normal Üye';
+            document.getElementById('ayarBildirim').value = myProfile.ayarBildirim || 'herkes';
+            document.getElementById('ayarKonum').value = myProfile.ayarKonum || 'acik';
+        }
+    }
+};
+
+// ŞİFRE DEĞİŞTİRME
+window.sifreDegistir = async () => {
+    const yeniSifre = document.getElementById('yeniSifre').value;
+    if(yeniSifre.length < 6) return alert("Şifre en az 6 karakter olmalı kanka.");
+    try {
+        await updatePassword(auth.currentUser, yeniSifre);
+        alert("Şifren başarıyla değiştirildi!");
+        document.getElementById('yeniSifre').value = '';
     } catch(e) {
-        alert("Çıkış yapılamadı: " + e.message);
+        alert("Şifre değiştirilemedi: " + e.message + " (Çok sık denediysen tekrar giriş yapman gerekebilir).");
     }
 };
 
@@ -189,12 +278,11 @@ onAuthStateChanged(auth,async u=>{
   
   document.getElementById('authCard').classList.add('hidden');
   document.getElementById('mainCard').classList.remove('hidden');
+  document.getElementById('bottomNav').classList.remove('hidden');
   
   let hizliIsim = localStorage.getItem('hizli_isim');
   if(hizliIsim){
-      document.getElementById('userInfo').innerHTML = `Hoş geldin <b>${esc(hizliIsim)}</b> (Profil güncelleniyor...)`;
-  } else {
-      document.getElementById('userInfo').innerHTML = `Sohbet başlatılıyor...`;
+      document.getElementById('userInfo').innerHTML = `Hoş geldin <b>${esc(hizliIsim)}</b> (Yükleniyor...)`;
   }
 
   const s=await getDoc(doc(db,'users',u.uid)); 
@@ -313,8 +401,10 @@ window.sendMsg=async(room)=>{
 
 window.createEvent=async()=>{
   if(!isProfileReady) return alert('Profilin yükleniyor, lütfen 1-2 saniye bekle kanka.');
+  
+  // ETKİNLİK BUTONU DÜZELTİLDİ: Konum yoksa direkt uyarı verir, tıklamamazlık yapmaz.
   if(!myLocationOk) {
-      alert('Etkinlik oluşturmak için Atakum’a 15 km içinde olmalısın. Konumunu açtığından emin ol.');
+      alert('Etkinlik oluşturmak için Atakum’a 15 km içinde olmalısın. Konumunu açtığından ve izin verdiğinden emin ol.');
       return;
   }
   
